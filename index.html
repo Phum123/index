@@ -1,0 +1,782 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>คอร์ส HTML5 ด้วยตัวเอง ภายใน 3 ชั่วโมง</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+Thai:wght@500;600;700&family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#EEF1F4;
+    --paper-panel:#FFFFFF;
+    --ink:#1C2B45;
+    --ink-soft:#4A5A73;
+    --muted:#8592A6;
+    --line:#C9D2DD;
+    --red:#C1442B;
+    --green:#2F7A5C;
+    --amber:#B8863B;
+    --code-bg:#0F1B2D;
+    --code-ink:#DCE6F2;
+    --radius:2px;
+  }
+  *{box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
+  body{
+    margin:0;
+    background:var(--paper);
+    background-image:
+      linear-gradient(var(--line) 1px, transparent 1px),
+      linear-gradient(90deg, var(--line) 1px, transparent 1px);
+    background-size: 32px 32px;
+    background-position: -1px -1px;
+    color:var(--ink);
+    font-family:'IBM Plex Sans Thai', sans-serif;
+    line-height:1.7;
+  }
+  h1,h2,h3,.display{
+    font-family:'Noto Serif Thai', serif;
+    color:var(--ink);
+    margin:0;
+  }
+  code, .mono, pre{
+    font-family:'JetBrains Mono', monospace;
+  }
+  a{ color:var(--red); }
+
+  /* ---------- Top bar ---------- */
+  .topbar{
+    position:sticky; top:0; z-index:50;
+    background:rgba(238,241,244,0.92);
+    backdrop-filter:blur(6px);
+    border-bottom:1px solid var(--line);
+    padding:14px 24px;
+    display:flex; align-items:center; justify-content:space-between; gap:16px;
+  }
+  .topbar .brand{ display:flex; align-items:baseline; gap:10px; }
+  .topbar .brand .tag{
+    font-family:'JetBrains Mono', monospace; font-size:12px; color:var(--red);
+    border:1px solid var(--red); padding:2px 6px; border-radius:var(--radius);
+  }
+  .topbar .brand h1{ font-size:18px; }
+  .progress-wrap{ display:flex; align-items:center; gap:10px; min-width:180px; }
+  .progress-track{ flex:1; height:6px; background:var(--line); border-radius:3px; overflow:hidden; }
+  .progress-fill{ height:100%; width:0%; background:var(--green); transition:width .4s ease; }
+  #progress-label{ font-family:'JetBrains Mono', monospace; font-size:12px; color:var(--ink-soft); white-space:nowrap; }
+
+  /* ---------- Layout ---------- */
+  .shell{ display:flex; max-width:1200px; margin:0 auto; align-items:flex-start; }
+  nav.toc{
+    position:sticky; top:64px;
+    width:260px; flex-shrink:0;
+    padding:28px 12px 60px 24px;
+    height:calc(100vh - 64px);
+    overflow-y:auto;
+  }
+  nav.toc .toc-title{ font-size:11px; letter-spacing:.12em; color:var(--muted); text-transform:uppercase; margin-bottom:10px; font-family:'JetBrains Mono',monospace;}
+  .toc-item{
+    display:flex; align-items:center; gap:8px;
+    padding:8px 10px; margin-bottom:2px; border-radius:var(--radius);
+    cursor:pointer; font-size:13.5px; color:var(--ink-soft);
+    border-left:2px solid transparent;
+  }
+  .toc-item:hover{ background:rgba(28,43,69,0.05); color:var(--ink); }
+  .toc-item.active{ border-left:2px solid var(--red); color:var(--ink); font-weight:600; background:rgba(193,68,43,0.06); }
+  .toc-item .chk{
+    width:14px; height:14px; border:1.5px solid var(--muted); border-radius:3px; flex-shrink:0;
+    display:flex; align-items:center; justify-content:center; font-size:10px; color:var(--paper-panel);
+  }
+  .toc-item.done .chk{ background:var(--green); border-color:var(--green); }
+  .toc-item .tagname{ font-family:'JetBrains Mono', monospace; font-size:11.5px; color:var(--muted); }
+
+  main{ flex:1; min-width:0; padding:28px 32px 120px; }
+
+  /* ---------- Hero ---------- */
+  .hero{
+    padding:48px 40px; margin-bottom:40px;
+    background:var(--paper-panel);
+    border:1px solid var(--line);
+    position:relative;
+  }
+  .hero::before{
+    content:'<html lang="th">';
+    position:absolute; top:10px; left:14px;
+    font-family:'JetBrains Mono',monospace; font-size:11px; color:var(--muted);
+  }
+  .hero::after{
+    content:'</html>';
+    position:absolute; bottom:10px; left:14px;
+    font-family:'JetBrains Mono',monospace; font-size:11px; color:var(--muted);
+  }
+  .hero h1{ font-size:40px; line-height:1.25; margin-bottom:14px; }
+  .hero .accent{ color:var(--red); }
+  .hero p.lede{ max-width:620px; color:var(--ink-soft); font-size:16px; margin-bottom:22px;}
+  .hero .stats{ display:flex; gap:28px; flex-wrap:wrap; }
+  .hero .stat{ font-family:'JetBrains Mono', monospace; }
+  .hero .stat b{ display:block; font-size:22px; color:var(--red); }
+  .hero .stat span{ font-size:12px; color:var(--muted); }
+
+  /* ---------- Lesson block: styled like an element with open/close tags ---------- */
+  .lesson{ margin-bottom:56px; scroll-margin-top:80px; }
+  .tagline{
+    font-family:'JetBrains Mono', monospace; font-size:13px; color:var(--red);
+    display:flex; align-items:center; gap:10px; margin-bottom:2px;
+  }
+  .tagline .num{ color:var(--muted); }
+  .lesson-body{
+    background:var(--paper-panel); border:1px solid var(--line); border-left:3px solid var(--ink);
+    padding:26px 30px 30px; margin-left:2px;
+  }
+  .lesson-body h2{ font-size:24px; margin-bottom:6px; }
+  .meta-row{ display:flex; gap:14px; align-items:center; margin-bottom:16px; flex-wrap:wrap;}
+  .pill{
+    font-family:'JetBrains Mono',monospace; font-size:11px; padding:3px 8px;
+    border:1px solid var(--line); color:var(--ink-soft); border-radius:12px;
+  }
+  .pill.time::before{ content:'⏱ '; }
+  .mark-btn{
+    margin-left:auto; font-family:'IBM Plex Sans Thai'; font-size:12.5px; font-weight:600;
+    padding:6px 14px; border:1px solid var(--green); color:var(--green); background:transparent;
+    border-radius:14px; cursor:pointer; transition:.15s;
+  }
+  .mark-btn.done{ background:var(--green); color:#fff; }
+  .lesson p{ color:var(--ink-soft); margin:0 0 14px; font-size:15px; }
+  .lesson ul.tips{ margin:0 0 16px; padding-left:20px; color:var(--ink-soft); font-size:14.5px;}
+  .lesson ul.tips li{ margin-bottom:5px; }
+  .lesson ul.tips code{ background:rgba(28,43,69,0.06); padding:1px 5px; border-radius:3px; font-size:13px; color:var(--red);}
+
+  .tag-table{ width:100%; border-collapse:collapse; margin:0 0 18px; font-size:13.5px; }
+  .tag-table th, .tag-table td{ text-align:left; padding:6px 10px; border-bottom:1px solid var(--line); }
+  .tag-table th{ color:var(--muted); font-weight:600; font-size:11px; text-transform:uppercase; letter-spacing:.05em;}
+  .tag-table td.tagcell{ font-family:'JetBrains Mono',monospace; color:var(--red); white-space:nowrap;}
+
+  .code-preview{
+    display:grid; grid-template-columns:1fr 1fr; gap:0;
+    border:1px solid var(--line); margin-top:6px; overflow:hidden;
+  }
+  .code-preview .code-col, .code-preview .preview-col{ min-width:0; }
+  .code-col{ background:var(--code-bg); }
+  .col-label{
+    font-family:'JetBrains Mono',monospace; font-size:10.5px; letter-spacing:.08em;
+    padding:8px 14px; text-transform:uppercase;
+  }
+  .code-col .col-label{ color:#7B8CA8; border-bottom:1px solid #24334D; }
+  .preview-col .col-label{ color:var(--muted); border-bottom:1px solid var(--line); background:#F7F8FA;}
+  .code-col pre{
+    margin:0; padding:16px; color:var(--code-ink); font-size:12.8px; overflow-x:auto; line-height:1.65;
+  }
+  .code-col .tk-tag{ color:#7EC4E8; }
+  .code-col .tk-attr{ color:#E8B96A; }
+  .code-col .tk-str{ color:#9DD68C; }
+  .code-col .tk-com{ color:#5E7391; font-style:italic;}
+  iframe.preview-frame{ width:100%; height:100%; min-height:180px; border:0; background:#fff; }
+  .preview-col{ display:flex; flex-direction:column; }
+  .preview-col iframe{ flex:1; }
+
+  @media (max-width: 860px){
+    .code-preview{ grid-template-columns:1fr; }
+    nav.toc{ display:none; }
+    .hero{ padding:32px 20px; }
+    .hero h1{ font-size:28px; }
+    main{ padding:20px 16px 100px; }
+  }
+
+  /* ---------- Quiz ---------- */
+  .quiz-item{ border:1px solid var(--line); background:var(--paper-panel); padding:18px 20px; margin-bottom:14px; }
+  .quiz-item p.q{ font-weight:600; margin-bottom:10px; color:var(--ink); font-size:15px; }
+  .quiz-item .opts{ display:flex; flex-direction:column; gap:8px; margin-bottom:10px; }
+  .quiz-item label{ display:flex; gap:8px; align-items:flex-start; font-size:14px; color:var(--ink-soft); cursor:pointer; }
+  .quiz-item .reveal-btn{
+    font-family:'JetBrains Mono',monospace; font-size:11.5px; background:none; border:1px solid var(--ink-soft);
+    color:var(--ink-soft); padding:4px 10px; cursor:pointer; border-radius:2px;
+  }
+  .quiz-item .answer{ display:none; margin-top:10px; padding:10px 12px; background:rgba(47,122,92,0.08); border-left:2px solid var(--green); font-size:13.5px; color:var(--ink); }
+  .quiz-item .answer.show{ display:block; }
+
+  /* ---------- Sandbox ---------- */
+  .sandbox{ display:grid; grid-template-columns:1fr 1fr; gap:0; border:1px solid var(--line); }
+  .sandbox textarea{
+    width:100%; height:420px; background:var(--code-bg); color:var(--code-ink);
+    font-family:'JetBrains Mono',monospace; font-size:12.6px; border:0; padding:16px; resize:vertical; line-height:1.6;
+  }
+  .sandbox iframe{ width:100%; height:420px; border:0; border-left:1px solid var(--line); background:#fff; }
+  .reset-btn{
+    font-family:'JetBrains Mono',monospace; font-size:12px; padding:6px 14px; margin-top:10px;
+    border:1px solid var(--ink-soft); background:none; color:var(--ink-soft); cursor:pointer; border-radius:2px;
+  }
+
+  footer.site-footer{ text-align:center; padding:40px 20px; color:var(--muted); font-size:12.5px; font-family:'JetBrains Mono',monospace; }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="brand">
+    <span class="tag">HTML5</span>
+    <h1>คอร์สเรียนรู้ด้วยตัวเอง · 3 ชั่วโมง</h1>
+  </div>
+  <div class="progress-wrap">
+    <div class="progress-track"><div class="progress-fill" id="progress-fill"></div></div>
+    <span id="progress-label">0 / 9 บทเรียน</span>
+  </div>
+</div>
+
+<div class="shell">
+  <nav class="toc" id="toc"></nav>
+
+  <main id="main-content">
+    <section class="hero">
+      <h1>เรียน <span class="accent">HTML5</span> ด้วยตัวเอง<br>ให้จบใน 3 ชั่วโมง</h1>
+      <p class="lede">คอร์สนี้คัดเฉพาะ <strong>แท็กที่ใช้งานบ่อยที่สุด</strong> ในการสร้างเว็บเพจจริง สอนผ่านการสร้างเว็บไซต์ร้านกาแฟสมมติทีละส่วน พร้อมโค้ดตัวอย่างและตัวอย่างผลลัพธ์จริงในทุกบท ทำเครื่องหมาย ✓ เมื่อเรียนจบแต่ละบทเพื่อติดตามความคืบหน้า</p>
+      <div class="stats">
+        <div class="stat"><b>9</b><span>บทเรียน</span></div>
+        <div class="stat"><b>~180</b><span>นาทีรวม</span></div>
+        <div class="stat"><b>25+</b><span>แท็กที่ใช้บ่อย</span></div>
+        <div class="stat"><b>1</b><span>Sandbox ฝึกเขียนเอง</span></div>
+      </div>
+    </section>
+
+    <div id="lessons-container"></div>
+
+    <section class="lesson" id="lesson-quiz">
+      <div class="tagline"><span class="num">09 /</span> &lt;quiz&gt;</div>
+      <div class="lesson-body">
+        <h2>แบบทดสอบท้ายคอร์ส</h2>
+        <div class="meta-row">
+          <span class="pill time">10 นาที</span>
+          <span class="pill">ทบทวนแท็กที่ใช้บ่อยทั้งหมด</span>
+          <button class="mark-btn" data-lesson="quiz">ทำเสร็จแล้ว</button>
+        </div>
+        <p>ลองตอบคำถามต่อไปนี้ก่อนกดดูเฉลย เพื่อเช็คว่าจำแท็กสำคัญได้แม่นแค่ไหน</p>
+        <div id="quiz-container"></div>
+      </div>
+    </section>
+
+    <section class="lesson" id="lesson-sandbox">
+      <div class="tagline"><span class="num">Bonus /</span> &lt;sandbox&gt;</div>
+      <div class="lesson-body">
+        <h2>Sandbox — ลองแก้โค้ดเอง</h2>
+        <div class="meta-row">
+          <span class="pill">แก้โค้ดฝั่งซ้าย แล้วดูผลลัพธ์ฝั่งขวาแบบเรียลไทม์</span>
+        </div>
+        <p>นี่คือหน้าเว็บร้านกาแฟบ้านสวนฉบับสมบูรณ์ที่ประกอบจากทุกแท็กที่เรียนมา ลองแก้ข้อความ เพิ่มแท็ก หรือลบบางส่วนดูว่าผลลัพธ์เปลี่ยนไปอย่างไร</p>
+        <div class="sandbox">
+          <textarea id="sandbox-input" spellcheck="false"></textarea>
+          <iframe id="sandbox-output" title="ผลลัพธ์ sandbox"></iframe>
+        </div>
+        <button class="reset-btn" id="sandbox-reset">↺ รีเซ็ตกลับเป็นโค้ดเริ่มต้น</button>
+      </div>
+    </section>
+  </main>
+</div>
+
+<footer class="site-footer">สร้างขึ้นเพื่อการเรียนรู้ด้วยตนเอง — ลองแก้โค้ดในทุกตัวอย่างได้ที่ Sandbox ท้ายคอร์ส</footer>
+
+<script>
+/* =========================================================
+   HELPERS
+   ========================================================= */
+function esc(s){
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+function highlight(raw){
+  const s = esc(raw);
+  const re = /(&lt;!--[\s\S]*?--&gt;)|(&lt;\/?)([a-zA-Z][\w-]*)|([\w-]+)(=)("[^"]*")/g;
+  return s.replace(re, (m, comment, bracket, tagname, attrname, eq, strval) => {
+    if(comment) return '<span class="tk-com">'+comment+'</span>';
+    if(tagname) return bracket+'<span class="tk-tag">'+tagname+'</span>';
+    if(attrname) return '<span class="tk-attr">'+attrname+'</span>'+eq+'<span class="tk-str">'+strval+'</span>';
+    return m;
+  });
+}
+function wrapDoc(fragment){
+  return '<!DOCTYPE html><html lang="th"><head><meta charset="UTF-8">'
+    + '<style>body{font-family:\'IBM Plex Sans Thai\',sans-serif;margin:14px;color:#1C2B45;line-height:1.65;font-size:14px}'
+    + 'img{max-width:100%} table{border-collapse:collapse;width:100%} th,td{border:1px solid #C9D2DD;padding:5px 9px;font-size:13px}'
+    + 'header,footer{background:#F2EFE9;padding:8px 12px} nav a{margin-right:8px} '
+    + 'section,article,aside{padding:6px 12px} aside{background:#FBF3E9;font-size:13px} '
+    + 'input,select,textarea,button{font-family:inherit;padding:5px 8px;font-size:13px} button{background:#C1442B;color:#fff;border:0;border-radius:3px;cursor:pointer;padding:6px 14px}'
+    + '</style></head><body>' + fragment + '</body></html>';
+}
+
+/* =========================================================
+   LESSON DATA
+   ========================================================= */
+const LESSONS = [
+{
+  id:'structure', num:'01', tag:'&lt;!DOCTYPE html&gt;', title:'โครงสร้างเอกสาร HTML5', time:'15 นาที',
+  desc:'ทุกหน้าเว็บ HTML5 เริ่มต้นด้วยโครงสร้างมาตรฐานชุดนี้เสมอ ให้จำเป็น "แม่แบบ" ที่ต้องพิมพ์ทุกครั้งที่สร้างไฟล์ .html ใหม่',
+  tips:[
+    '<code>&lt;!DOCTYPE html&gt;</code> บอกเบราว์เซอร์ว่านี่คือเอกสาร HTML5 ต้องอยู่บรรทัดแรกสุดเสมอ',
+    '<code>&lt;head&gt;</code> เก็บข้อมูลเบื้องหลังที่ไม่แสดงบนหน้าเว็บ เช่น title, meta',
+    '<code>&lt;meta charset="UTF-8"&gt;</code> จำเป็นมากสำหรับภาษาไทย ไม่งั้นตัวอักษรจะเพี้ยน',
+    '<code>&lt;body&gt;</code> คือส่วนที่เนื้อหาทั้งหมดที่ "มองเห็นได้" ต้องอยู่ในนี้'
+  ],
+  tagTable:[
+    ['&lt;html&gt;','แท็กครอบเอกสารทั้งหมด'],
+    ['&lt;head&gt;','ข้อมูล metadata ของหน้า'],
+    ['&lt;meta&gt;','กำหนดค่าต่างๆ เช่น charset'],
+    ['&lt;title&gt;','ชื่อที่แสดงบนแท็บเบราว์เซอร์'],
+    ['&lt;body&gt;','เนื้อหาที่แสดงผลจริง']
+  ],
+  code:`<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <title>ร้านกาแฟบ้านสวน</title>
+</head>
+<body>
+  <!-- เนื้อหาทั้งหมดของหน้าเว็บจะอยู่ตรงนี้ -->
+  <p>เริ่มต้นเขียนเนื้อหาที่นี่...</p>
+</body>
+</html>`,
+  fullDoc:true
+},
+{
+  id:'text', num:'02', tag:'&lt;h1&gt;&lt;p&gt;', title:'หัวข้อและย่อหน้า', time:'20 นาที',
+  desc:'แท็กจัดการข้อความพื้นฐานที่ใช้บ่อยที่สุดในทุกหน้าเว็บ ใช้สร้างหัวข้อ ย่อหน้า และเน้นคำสำคัญ',
+  tips:[
+    '<code>&lt;h1&gt;</code> ถึง <code>&lt;h6&gt;</code> คือหัวข้อ ใหญ่ไปเล็ก ควรมี <code>&lt;h1&gt;</code> แค่อันเดียวต่อหน้า',
+    '<code>&lt;p&gt;</code> คือย่อหน้าข้อความทั่วไป',
+    '<code>&lt;strong&gt;</code> เน้นความสำคัญ (ตัวหนา) ส่วน <code>&lt;em&gt;</code> เน้นน้ำเสียง (ตัวเอียง)',
+    '<code>&lt;br&gt;</code> ขึ้นบรรทัดใหม่ ส่วน <code>&lt;hr&gt;</code> ขีดเส้นคั่น — ทั้งคู่ไม่มีแท็กปิด'
+  ],
+  tagTable:[
+    ['&lt;h1&gt;–&lt;h6&gt;','หัวข้อระดับ 1 ถึง 6'],
+    ['&lt;p&gt;','ย่อหน้า'],
+    ['&lt;strong&gt;','ข้อความสำคัญ (หนา)'],
+    ['&lt;em&gt;','ข้อความเน้นเสียง (เอียง)'],
+    ['&lt;br&gt;','ขึ้นบรรทัดใหม่'],
+    ['&lt;hr&gt;','เส้นคั่นแนวนอน']
+  ],
+  code:`<h1>ร้านกาแฟบ้านสวน</h1>
+<h2>กาแฟสดคั่วใหม่ทุกวัน</h2>
+
+<p>เราคัดสรร <strong>เมล็ดกาแฟ</strong> คุณภาพจากไร่ในภาคเหนือ<br>
+เปิดบริการทุกวัน เวลา 08:00 - 18:00 น.</p>
+
+<hr>
+
+<p>รสชาติ <em>กลมกล่อม</em> หอมละมุน ไม่ขมจนเกินไป</p>`
+},
+{
+  id:'link-img', num:'03', tag:'&lt;a&gt;&lt;img&gt;', title:'ลิงก์และรูปภาพ', time:'20 นาที',
+  desc:'สองแท็กที่ทำให้เว็บ "เชื่อมโยง" กันได้ และทำให้หน้าเว็บมีภาพประกอบ',
+  tips:[
+    '<code>href</code> คือ attribute ที่บอกว่าลิงก์จะพาไปที่ไหน',
+    '<code>target="_blank"</code> เปิดลิงก์ในแท็บใหม่',
+    '<code>src</code> คือที่อยู่ของรูปภาพ ส่วน <code>alt</code> คือคำอธิบายรูป (จำเป็นสำหรับ accessibility และ SEO)',
+    '<code>&lt;img&gt;</code> ไม่มีแท็กปิด เหมือน <code>&lt;br&gt;</code>'
+  ],
+  tagTable:[
+    ['&lt;a href="..."&gt;','ลิงก์ไปหน้าอื่น'],
+    ['target="_blank"','เปิดแท็บใหม่'],
+    ['&lt;img src="..." alt="..."&gt;','แสดงรูปภาพ']
+  ],
+  code:`<a href="https://example.com/menu" target="_blank">ดูเมนูทั้งหมด</a>
+
+<p>
+  <img src="https://picsum.photos/seed/coffee/320/180"
+       alt="บรรยากาศภายในร้านกาแฟบ้านสวน" width="320">
+</p>`
+},
+{
+  id:'lists', num:'04', tag:'&lt;ul&gt;&lt;ol&gt;', title:'รายการ (Lists)', time:'15 นาที',
+  desc:'ใช้จัดกลุ่มข้อมูลเป็นรายการ มี 2 แบบหลักตามลักษณะข้อมูล',
+  tips:[
+    '<code>&lt;ul&gt;</code> = unordered list ใช้เมื่อลำดับไม่สำคัญ (แสดงเป็นจุด •)',
+    '<code>&lt;ol&gt;</code> = ordered list ใช้เมื่อลำดับสำคัญ (แสดงเป็นเลข 1 2 3)',
+    'ทั้งสองแบบใช้ <code>&lt;li&gt;</code> เป็นแต่ละรายการย่อยเหมือนกัน',
+    'รายการซ้อนกันได้ โดยใส่ <code>&lt;ul&gt;</code> หรือ <code>&lt;ol&gt;</code> ไว้ข้างใน <code>&lt;li&gt;</code>'
+  ],
+  tagTable:[
+    ['&lt;ul&gt;','รายการแบบไม่มีลำดับ (บูลเล็ต)'],
+    ['&lt;ol&gt;','รายการแบบมีลำดับ (ตัวเลข)'],
+    ['&lt;li&gt;','แต่ละรายการย่อย']
+  ],
+  code:`<h3>เมนูแนะนำ</h3>
+<ul>
+  <li>เอสเปรสโซ่</li>
+  <li>ลาเต้</li>
+  <li>คาปูชิโน่</li>
+</ul>
+
+<h3>ขั้นตอนการสั่งซื้อ</h3>
+<ol>
+  <li>เลือกเมนูที่เคาน์เตอร์</li>
+  <li>ชำระเงิน</li>
+  <li>รอรับเครื่องดื่มที่จุดรับ</li>
+</ol>`
+},
+{
+  id:'semantic', num:'05', tag:'&lt;section&gt;', title:'โครงสร้างความหมาย (Semantic Layout)', time:'30 นาที',
+  desc:'แทนที่จะใช้ <code>&lt;div&gt;</code> ทุกที่ HTML5 มีแท็กที่บอก "ความหมาย" ของแต่ละส่วนในหน้าเว็บ ทำให้โค้ดอ่านง่ายและเป็นมิตรกับ SEO และ accessibility',
+  tips:[
+    '<code>&lt;header&gt;</code> ส่วนหัวของหน้าหรือส่วน มักมีโลโก้/เมนู',
+    '<code>&lt;nav&gt;</code> กลุ่มลิงก์สำหรับนำทาง',
+    '<code>&lt;main&gt;</code> เนื้อหาหลักของหน้า มีได้แค่ 1 อันต่อหน้า',
+    '<code>&lt;section&gt;</code> แบ่งเนื้อหาเป็นหมวดหมู่ตามหัวข้อ',
+    '<code>&lt;article&gt;</code> เนื้อหาที่แยกออกไปเป็นอิสระได้ เช่น บทความ, รีวิว',
+    '<code>&lt;aside&gt;</code> เนื้อหาข้างเคียง เช่น โฆษณา, ลิงก์ที่เกี่ยวข้อง',
+    '<code>&lt;footer&gt;</code> ส่วนท้ายของหน้าหรือส่วน',
+    '<code>&lt;div&gt;</code> และ <code>&lt;span&gt;</code> คือกล่องเปล่าไม่มีความหมาย ใช้เมื่อไม่มีแท็ก semantic ที่เหมาะสม (div = บล็อก, span = อินไลน์)'
+  ],
+  tagTable:[
+    ['&lt;header&gt;','ส่วนหัว'],
+    ['&lt;nav&gt;','เมนูนำทาง'],
+    ['&lt;main&gt;','เนื้อหาหลัก'],
+    ['&lt;section&gt;','แบ่งหมวดเนื้อหา'],
+    ['&lt;article&gt;','เนื้อหาที่แยกเป็นอิสระ'],
+    ['&lt;aside&gt;','เนื้อหาข้างเคียง'],
+    ['&lt;footer&gt;','ส่วนท้าย'],
+    ['&lt;div&gt; / &lt;span&gt;','กล่องทั่วไปไม่มีความหมาย']
+  ],
+  code:`<header>
+  <h1>ร้านกาแฟบ้านสวน</h1>
+  <nav>
+    <a href="#about">เกี่ยวกับเรา</a> | <a href="#menu">เมนู</a>
+  </nav>
+</header>
+
+<main>
+  <section id="about">
+    <h2>เกี่ยวกับเรา</h2>
+    <p>ร้านกาแฟเล็กๆ ใจกลางเมือง เปิดมากว่า
+      <span style="color:#C1442B">5 ปี</span></p>
+  </section>
+
+  <article>
+    <h2>รีวิวจากลูกค้า</h2>
+    <p>"กาแฟอร่อยมาก บรรยากาศดี" — คุณสมชาย</p>
+  </article>
+
+  <aside>
+    <p>โปรโมชั่น: ซื้อ 5 แถม 1</p>
+  </aside>
+</main>
+
+<footer>
+  <p>&copy; 2569 ร้านกาแฟบ้านสวน</p>
+</footer>`
+},
+{
+  id:'table', num:'06', tag:'&lt;table&gt;', title:'ตาราง (Tables)', time:'20 นาที',
+  desc:'ใช้แสดงข้อมูลที่เป็นแถว-คอลัมน์ เช่น ตารางราคา ตารางเปรียบเทียบ',
+  tips:[
+    '<code>&lt;table&gt;</code> คือแท็กครอบตารางทั้งหมด',
+    '<code>&lt;thead&gt;</code> ส่วนหัวตาราง ใช้คู่กับ <code>&lt;th&gt;</code> (ตัวหนากลางช่อง)',
+    '<code>&lt;tbody&gt;</code> ส่วนเนื้อหาตาราง ใช้คู่กับ <code>&lt;td&gt;</code>',
+    '<code>&lt;tr&gt;</code> คือหนึ่งแถว ภายในมีหลาย <code>&lt;th&gt;</code>/<code>&lt;td&gt;</code>',
+    'อย่าใช้ตารางเพื่อจัดหน้าเว็บ (layout) ใช้เฉพาะแสดงข้อมูลตารางจริงเท่านั้น'
+  ],
+  tagTable:[
+    ['&lt;table&gt;','ตารางทั้งหมด'],
+    ['&lt;thead&gt; / &lt;tbody&gt;','ส่วนหัว / ส่วนเนื้อหา'],
+    ['&lt;tr&gt;','หนึ่งแถว'],
+    ['&lt;th&gt;','ช่องหัวตาราง'],
+    ['&lt;td&gt;','ช่องข้อมูล']
+  ],
+  code:`<table>
+  <thead>
+    <tr><th>เมนู</th><th>ราคา</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>อเมริกาโน่</td><td>45 บาท</td></tr>
+    <tr><td>ลาเต้</td><td>55 บาท</td></tr>
+    <tr><td>ชาไทย</td><td>50 บาท</td></tr>
+  </tbody>
+</table>`
+},
+{
+  id:'form', num:'07', tag:'&lt;form&gt;', title:'ฟอร์ม (Forms)', time:'35 นาที',
+  desc:'แท็กสำหรับรับข้อมูลจากผู้ใช้ เป็นกลุ่มแท็กที่ใช้บ่อยที่สุดกลุ่มหนึ่งในเว็บที่มีการโต้ตอบ',
+  tips:[
+    '<code>&lt;form&gt;</code> คือกล่องครอบฟอร์มทั้งหมด',
+    '<code>&lt;label for="id"&gt;</code> ต้องมี <code>for</code> ตรงกับ <code>id</code> ของ input เพื่อให้คลิกป้ายแล้วโฟกัสช่องกรอกได้',
+    '<code>&lt;input type="..."&gt;</code> เปลี่ยน type ได้หลายแบบ เช่น text, email, password, checkbox, radio, date',
+    '<code>&lt;select&gt;</code> คู่กับ <code>&lt;option&gt;</code> สร้างเมนูแบบ dropdown',
+    '<code>&lt;textarea&gt;</code> ใช้กรอกข้อความหลายบรรทัด',
+    '<code>&lt;button&gt;</code> ปุ่มกด มักใช้ <code>type="submit"</code> เพื่อส่งฟอร์ม'
+  ],
+  tagTable:[
+    ['&lt;form&gt;','กล่องครอบฟอร์ม'],
+    ['&lt;label&gt;','ป้ายกำกับช่องกรอก'],
+    ['&lt;input&gt;','ช่องกรอกข้อมูล (มีหลาย type)'],
+    ['&lt;select&gt;/&lt;option&gt;','เมนูแบบเลือก'],
+    ['&lt;textarea&gt;','กล่องข้อความหลายบรรทัด'],
+    ['&lt;button&gt;','ปุ่มกด']
+  ],
+  code:`<form>
+  <label for="name">ชื่อ:</label>
+  <input type="text" id="name" name="name" placeholder="กรอกชื่อของคุณ"><br><br>
+
+  <label for="table">จำนวนที่นั่ง:</label>
+  <select id="table" name="table">
+    <option value="2">2 ที่นั่ง</option>
+    <option value="4">4 ที่นั่ง</option>
+  </select><br><br>
+
+  <label for="note">หมายเหตุ:</label><br>
+  <textarea id="note" name="note" rows="3"
+    placeholder="เช่น ขอโต๊ะริมหน้าต่าง"></textarea><br><br>
+
+  <button type="submit">จองโต๊ะ</button>
+</form>`
+},
+{
+  id:'media', num:'08', tag:'&lt;video&gt;', title:'มัลติมีเดีย (เสียง วิดีโอ และหน้าเว็บฝัง)', time:'15 นาที',
+  desc:'HTML5 เพิ่มความสามารถเล่นเสียง วิดีโอ และฝังหน้าเว็บอื่นได้โดยไม่ต้องพึ่งปลั๊กอินเสริมอีกต่อไป',
+  tips:[
+    '<code>&lt;audio controls&gt;</code> เล่นไฟล์เสียง แอตทริบิวต์ <code>controls</code> แสดงปุ่มเล่น/หยุด',
+    '<code>&lt;video controls&gt;</code> เล่นวิดีโอ กำหนด <code>width</code>/<code>height</code> ได้',
+    '<code>&lt;iframe&gt;</code> ใช้ฝังหน้าเว็บอื่นทั้งหน้า เช่น แผนที่ Google Maps หรือวิดีโอ YouTube',
+    'ควรระบุ <code>width</code> และ <code>height</code> ของ video/iframe เสมอ เพื่อไม่ให้หน้าเว็บกระตุกตอนโหลด'
+  ],
+  tagTable:[
+    ['&lt;audio controls&gt;','เล่นไฟล์เสียง'],
+    ['&lt;video controls&gt;','เล่นวิดีโอ'],
+    ['&lt;iframe&gt;','ฝังหน้าเว็บ/แผนที่จากที่อื่น']
+  ],
+  code:`<h3>เพลงบรรยากาศในร้าน</h3>
+<audio controls src="https://www.w3schools.com/html/horse.mp3"></audio>
+
+<h3>วิดีโอแนะนำร้าน</h3>
+<video controls width="260"
+  src="https://www.w3schools.com/html/mov_bbb.mp4"></video>
+
+<h3>แผนที่</h3>
+<iframe width="260" height="150"
+  src="https://www.openstreetmap.org/export/embed.html?bbox=100.49%2C13.73%2C100.53%2C13.77">
+</iframe>`
+}
+];
+
+/* =========================================================
+   QUIZ DATA
+   ========================================================= */
+const QUIZ = [
+  {
+    q:'1. ต้องการสร้าง "หัวข้อหลัก" ที่สำคัญที่สุดของหน้าเว็บ ควรใช้แท็กใด?',
+    opts:['&lt;p&gt;','&lt;h1&gt;','&lt;span&gt;','&lt;title&gt;'],
+    answer:'ตอบ: &lt;h1&gt; — ส่วน &lt;title&gt; เป็นชื่อที่ขึ้นบนแท็บเบราว์เซอร์ ไม่ใช่หัวข้อที่มองเห็นในหน้าเว็บ'
+  },
+  {
+    q:'2. ต้องการเน้นคำว่า "ปิดชั่วคราว" ให้ดูสำคัญ (ตัวหนา) ใช้แท็กใด?',
+    opts:['&lt;em&gt;','&lt;i&gt;','&lt;strong&gt;','&lt;u&gt;'],
+    answer:'ตอบ: &lt;strong&gt; — เน้นความสำคัญด้วยตัวหนา ส่วน &lt;em&gt; เน้นน้ำเสียงด้วยตัวเอียง'
+  },
+  {
+    q:'3. แสดงรูปภาพต้องใช้แท็กใด และ attribute ใดที่ควรใส่เพื่อ accessibility?',
+    opts:['&lt;image src&gt;','&lt;img src alt&gt;','&lt;picture href&gt;','&lt;img link&gt;'],
+    answer:'ตอบ: &lt;img src="..." alt="..."&gt; — alt คือคำอธิบายรูปสำหรับผู้ใช้ที่มองไม่เห็นหรือกรณีโหลดรูปไม่ขึ้น'
+  },
+  {
+    q:'4. &lt;ul&gt; ต่างจาก &lt;ol&gt; อย่างไร?',
+    opts:[
+      'ul ใช้ในตาราง ol ใช้ในฟอร์ม',
+      'ul แสดงบูลเล็ตไม่มีลำดับ ol แสดงตัวเลขมีลำดับ',
+      'ไม่ต่างกันเลย ใช้แทนกันได้เสมอ',
+      'ol ใช้กับรูปภาพเท่านั้น'
+    ],
+    answer:'ตอบ: ul = unordered (บูลเล็ต) ใช้เมื่อลำดับไม่สำคัญ / ol = ordered (ตัวเลข) ใช้เมื่อลำดับสำคัญ เช่น ขั้นตอน'
+  },
+  {
+    q:'5. ต้องการทำเมนู dropdown ให้ผู้ใช้เลือกจำนวนที่นั่ง ควรใช้แท็กคู่ใด?',
+    opts:['&lt;input&gt; + &lt;label&gt;','&lt;select&gt; + &lt;option&gt;','&lt;list&gt; + &lt;item&gt;','&lt;form&gt; + &lt;button&gt;'],
+    answer:'ตอบ: &lt;select&gt; ครอบ &lt;option&gt; แต่ละตัวเลือก'
+  },
+  {
+    q:'6. ทำไมควรใช้ &lt;header&gt;, &lt;nav&gt;, &lt;main&gt; แทนการใช้ &lt;div&gt; ล้วนๆ?',
+    opts:[
+      'เพราะ div ใช้งานไม่ได้ในเบราว์เซอร์รุ่นใหม่',
+      'เพราะแท็ก semantic ทำให้โค้ดสื่อความหมาย อ่านง่าย และดีต่อ SEO/accessibility',
+      'เพราะ div ต้องใส่ CSS เท่านั้น',
+      'ไม่มีความแตกต่างกันเลย'
+    ],
+    answer:'ตอบ: แท็ก semantic บอกความหมายของแต่ละส่วนให้ทั้งคนอ่านโค้ดและเครื่องมือ (search engine, screen reader) เข้าใจโครงสร้างหน้าได้ดีขึ้น'
+  }
+];
+
+/* =========================================================
+   RENDER: TOC + LESSONS
+   ========================================================= */
+const toc = document.getElementById('toc');
+const lessonsContainer = document.getElementById('lessons-container');
+const doneSet = new Set();
+const totalItems = LESSONS.length + 1; // +1 for quiz
+
+let tocHtml = '<div class="toc-title">เนื้อหาคอร์ส</div>';
+LESSONS.forEach(l=>{
+  tocHtml += `<div class="toc-item" data-target="lesson-${l.id}" data-lesson="${l.id}">
+    <span class="chk"></span> ${l.title} <span class="tagname">${l.tag}</span>
+  </div>`;
+});
+tocHtml += `<div class="toc-item" data-target="lesson-quiz" data-lesson="quiz">
+    <span class="chk"></span> สรุป &amp; แบบทดสอบ <span class="tagname">&lt;quiz&gt;</span>
+  </div>`;
+toc.innerHTML = tocHtml;
+
+let lessonsHtml = '';
+LESSONS.forEach(l=>{
+  const tagRows = l.tagTable.map(([t,d])=>`<tr><td class="tagcell">${t}</td><td>${d}</td></tr>`).join('');
+  const previewSrc = l.fullDoc ? l.code : wrapDoc(l.code);
+  lessonsHtml += `
+  <section class="lesson" id="lesson-${l.id}">
+    <div class="tagline"><span class="num">${l.num} /</span> ${l.tag}</div>
+    <div class="lesson-body">
+      <h2>${l.title}</h2>
+      <div class="meta-row">
+        <span class="pill time">${l.time}</span>
+        <button class="mark-btn" data-lesson="${l.id}">ทำเสร็จแล้ว</button>
+      </div>
+      <p>${l.desc}</p>
+      <ul class="tips">${l.tips.map(t=>`<li>${t}</li>`).join('')}</ul>
+      <table class="tag-table">
+        <thead><tr><th>แท็ก</th><th>ใช้ทำอะไร</th></tr></thead>
+        <tbody>${tagRows}</tbody>
+      </table>
+      <div class="code-preview">
+        <div class="code-col">
+          <div class="col-label">โค้ด</div>
+          <pre><code>${highlight(l.code)}</code></pre>
+        </div>
+        <div class="preview-col">
+          <div class="col-label">ผลลัพธ์</div>
+          <iframe class="preview-frame" srcdoc="${previewSrc.replace(/"/g,'&quot;')}" title="${l.title} preview"></iframe>
+        </div>
+      </div>
+    </div>
+  </section>`;
+});
+lessonsContainer.innerHTML = lessonsHtml;
+
+/* =========================================================
+   RENDER: QUIZ
+   ========================================================= */
+const quizContainer = document.getElementById('quiz-container');
+let quizHtml = '';
+QUIZ.forEach((item, idx)=>{
+  quizHtml += `<div class="quiz-item">
+    <p class="q">${item.q}</p>
+    <div class="opts">
+      ${item.opts.map((o,i)=>`<label><input type="radio" name="q${idx}"> ${o}</label>`).join('')}
+    </div>
+    <button class="reveal-btn" data-idx="${idx}">ดูเฉลย</button>
+    <div class="answer" id="answer-${idx}">${item.answer}</div>
+  </div>`;
+});
+quizContainer.innerHTML = quizHtml;
+quizContainer.querySelectorAll('.reveal-btn').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    document.getElementById('answer-'+btn.dataset.idx).classList.toggle('show');
+  });
+});
+
+/* =========================================================
+   PROGRESS TRACKING
+   ========================================================= */
+const progressFill = document.getElementById('progress-fill');
+const progressLabel = document.getElementById('progress-label');
+
+function updateProgress(){
+  const pct = Math.round((doneSet.size/totalItems)*100);
+  progressFill.style.width = pct+'%';
+  progressLabel.textContent = doneSet.size+' / '+totalItems+' บทเรียน';
+  document.querySelectorAll('.toc-item').forEach(item=>{
+    item.classList.toggle('done', doneSet.has(item.dataset.lesson));
+  });
+  document.querySelectorAll('.mark-btn').forEach(btn=>{
+    const isDone = doneSet.has(btn.dataset.lesson);
+    btn.classList.toggle('done', isDone);
+    btn.textContent = isDone ? '✓ เสร็จแล้ว' : 'ทำเสร็จแล้ว';
+  });
+}
+
+document.addEventListener('click', (e)=>{
+  const btn = e.target.closest('.mark-btn');
+  if(btn){
+    const id = btn.dataset.lesson;
+    if(doneSet.has(id)) doneSet.delete(id); else doneSet.add(id);
+    updateProgress();
+  }
+});
+
+/* TOC click -> scroll + active highlight */
+toc.querySelectorAll('.toc-item').forEach(item=>{
+  item.addEventListener('click', ()=>{
+    document.getElementById(item.dataset.target).scrollIntoView({behavior:'smooth', block:'start'});
+  });
+});
+
+const sections = LESSONS.map(l=>document.getElementById('lesson-'+l.id))
+  .concat([document.getElementById('lesson-quiz')]);
+const observer = new IntersectionObserver((entries)=>{
+  entries.forEach(entry=>{
+    if(entry.isIntersecting){
+      toc.querySelectorAll('.toc-item').forEach(item=>item.classList.remove('active'));
+      const active = toc.querySelector(`.toc-item[data-target="${entry.target.id}"]`);
+      if(active) active.classList.add('active');
+    }
+  });
+}, { rootMargin:'-20% 0px -70% 0px' });
+sections.forEach(s=> s && observer.observe(s));
+
+updateProgress();
+
+/* =========================================================
+   SANDBOX
+   ========================================================= */
+const SANDBOX_DEFAULT = `<header>
+  <h1>ร้านกาแฟบ้านสวน</h1>
+  <nav>
+    <a href="#about">เกี่ยวกับเรา</a> | <a href="#menu">เมนู</a>
+  </nav>
+</header>
+
+<main>
+  <section id="about">
+    <h2>เกี่ยวกับเรา</h2>
+    <p>ร้านกาแฟเล็กๆ ใจกลางเมือง เปิดมากว่า <strong>5 ปี</strong></p>
+    <p><em>ลองแก้ข้อความนี้ดูสิ!</em></p>
+  </section>
+
+  <section id="menu">
+    <h2>เมนูแนะนำ</h2>
+    <ul>
+      <li>เอสเปรสโซ่ - 45 บาท</li>
+      <li>ลาเต้ - 55 บาท</li>
+      <li>คาปูชิโน่ - 55 บาท</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>จองโต๊ะ</h2>
+    <form>
+      <label for="sb-name">ชื่อ:</label>
+      <input type="text" id="sb-name" placeholder="ชื่อของคุณ">
+      <button type="submit">จองเลย</button>
+    </form>
+  </section>
+</main>
+
+<footer>
+  <p>&copy; 2569 ร้านกาแฟบ้านสวน</p>
+</footer>`;
+
+const sandboxInput = document.getElementById('sandbox-input');
+const sandboxOutput = document.getElementById('sandbox-output');
+
+function renderSandbox(){
+  sandboxOutput.srcdoc = wrapDoc(sandboxInput.value);
+}
+sandboxInput.value = SANDBOX_DEFAULT;
+renderSandbox();
+sandboxInput.addEventListener('input', renderSandbox);
+document.getElementById('sandbox-reset').addEventListener('click', ()=>{
+  sandboxInput.value = SANDBOX_DEFAULT;
+  renderSandbox();
+});
+</script>
+</body>
+</html>
